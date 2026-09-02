@@ -1,57 +1,106 @@
-for (var i = 0; i < document.querySelectorAll(".drum").length; i++) {
-  document.querySelectorAll(".drum")[i].addEventListener("click", function () {
-    var buttonInnerHTML = this.innerHTML;
-    makeSound(buttonInnerHTML);
-    buttonAnimation(buttonInnerHTML);
-  });
-}
+import express from "express";
+import bodyParser from "body-parser";
 
-document.addEventListener("keypress", function (event) {
-  makeSound(event.key);
-  buttonAnimation(event.key);
+const app = express();
+const port = 4000;
+
+// In-memory data store
+let posts = [
+  {
+    id: 1,
+    title: "The Rise of Decentralized Finance",
+    content:
+      "Decentralized Finance (DeFi) is an emerging and rapidly evolving field in the blockchain industry. It refers to the shift from traditional, centralized financial systems to peer-to-peer finance enabled by decentralized technologies built on Ethereum and other blockchains. With the promise of reduced dependency on the traditional banking sector, DeFi platforms offer a wide range of services, from lending and borrowing to insurance and trading.",
+    author: "Alex Thompson",
+    date: "2023-08-01T10:00:00Z",
+  },
+  {
+    id: 2,
+    title: "The Impact of Artificial Intelligence on Modern Businesses",
+    content:
+      "Artificial Intelligence (AI) is no longer a concept of the future. It's very much a part of our present, reshaping industries and enhancing the capabilities of existing systems. From automating routine tasks to offering intelligent insights, AI is proving to be a boon for businesses. With advancements in machine learning and deep learning, businesses can now address previously insurmountable problems and tap into new opportunities.",
+    author: "Mia Williams",
+    date: "2023-08-05T14:30:00Z",
+  },
+  {
+    id: 3,
+    title: "Sustainable Living: Tips for an Eco-Friendly Lifestyle",
+    content:
+      "Sustainability is more than just a buzzword; it's a way of life. As the effects of climate change become more pronounced, there's a growing realization about the need to live sustainably. From reducing waste and conserving energy to supporting eco-friendly products, there are numerous ways we can make our daily lives more environmentally friendly. This post will explore practical tips and habits that can make a significant difference.",
+    author: "Samuel Green",
+    date: "2023-08-10T09:15:00Z",
+  },
+];
+
+let lastId = 3;
+
+// Middleware
+app.use(bodyParser.json());
+app.use(bodyParser.urlencoded({ extended: true }));
+
+//Write your code here//
+
+//CHALLENGE 1: GET All posts
+app.get("/posts",(req,res)=>{
+  res.json(posts);
 });
 
-function makeSound(key) {
-  switch (key) {
-    case "w":
-      var crash = new Audio("sounds/crash.mp3");
-      crash.play();
-      break;
-    case "a":
-      var kick = new Audio("sounds/kick-bass.mp3");
-      kick.play();
-      break;
-    case "s":
-      var snare = new Audio("sounds/snare.mp3");
-      snare.play();
-      break;
-    case "d":
-      var tom1 = new Audio("sounds/tom-1.mp3");
-      tom1.play();
-      break;
-    case "j":
-      var tom2 = new Audio("sounds/tom-2.mp3");
-      tom2.play();
-      break;
-    case "k":
-      var tom3 = new Audio("sounds/tom-3.mp3");
-      tom3.play();
-      break;
-    case "l":
-      var tom4 = new Audio("sounds/tom-4.mp3");
-      tom4.play();
-      break;
-
-    default:
-      console.log(key);
+//CHALLENGE 2: GET a specific post by id
+app.get("/posts/:id",(req,res)=>{
+  const id = Number(req.params.id)
+  const post = posts.find(post=> post.id===id);
+  if(!post){
+    return res.status(404).json({ message: "Post not found" });
+  }else{
+    res.json(post);
   }
-}
+});
 
-function buttonAnimation(currentKey) {
-  var activeButton = document.querySelector("." + currentKey);
-  activeButton.classList.add("pressed");
+//CHALLENGE 3: POST a new post
+app.post("/posts",(req,res)=>{
+  const newId = lastId + 1;
+  lastId = newId;
+  const newPost ={
+    id: newId,
+    title: req.body.title,
+    content: req.body.content,
+    author: req.body.author,
+    date: new Date(),
+  }
+  posts.push(newPost);
+  res.status(201).json(newPost);
+});
 
-  setTimeout(function () {
-    activeButton.classList.remove("pressed");
-  }, 100);
-}
+//CHALLENGE 4: PATCH a post when you just want to update one parameter
+app.patch("/posts/:id",(req,res)=>{
+  const id = Number(req.params.id);
+  const post = posts.find((post) => post.id === id);
+  if(!post){
+    return res.status(404).json({ message: "Post not found" });
+  }
+  if(req.body.title){
+    post.title = req.body.title
+  }
+  if(req.body.content){
+    post.content = req.body.content
+  }
+  if(req.body.author){
+    post.author = req.body.author
+  }
+  res.json(post)
+});
+
+//CHALLENGE 5: DELETE a specific post by providing the post id.
+app.delete("/posts/:id",(req,res)=>{
+  const id = Number(req.params.id);
+  const index = posts.findIndex(index => index.id === id);
+  if (index === -1) {
+    return res.status(404).json({ message: "Post not found" });
+  }
+  posts.splice(index,1);
+  res.json("Post deleted");
+});
+
+app.listen(port, () => {
+  console.log(`API is running at http://localhost:${port}`);
+});
